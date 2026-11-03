@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: leaningAssistent
+
+  # 开发期使用文件型 H2，重启后学习记录仍在；删除 ./data 即可重置。
+  # 换 MySQL 示例：
+  #   url: jdbc:mysql://localhost:3306/leaning_assistent
+  #   driver-class-name: com.mysql.cj.jdbc.Driver
+  #   username: root
+  #   password: your_password
+  datasource:
+    url: jdbc:h2:file:./data/leaningassistent;MODE=MySQL;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          max-age: 0
+
+server:
+  port: 8080
+  compression:
+    enabled: true
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+app:
+  time-zone: Asia/Shanghai
+
+  # 任意 OpenAI 兼容服务皆可：OpenAI、DeepSeek、通义、Ollama、vLLM…
+  # 没有配置 API Key 时自动进入「本地演示模式」，功能仍可完整走通。
+  ai:
+    base-url: ${AI_BASE_URL:https://api.openai.com/v1}
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:gpt-4o-mini}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:60}
+    temperature: ${AI_TEMPERATURE:0.7}
+
+logging:
+  level:
+    root: INFO
+    com.example.leaningassistent: INFO
+    org.apache.struts2: WARN
