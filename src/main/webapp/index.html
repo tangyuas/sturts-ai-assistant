@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#122a21">
+    <meta name="description" content="知序 · 一个会提问、会规划、会测验的 AI 学习工作室">
+    <title>知序 · AI 学习工作室</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">
+                <span>知</span>
+                <i class="brand-orbit"></i>
+            </div>
+            <div class="brand-copy">
+                <strong>知序</strong>
+                <span>AI STUDY STUDIO</span>
+            </div>
+        </div>
+
+        <button class="new-chat-btn" id="new-chat-btn" type="button">
+            <span class="plus-glyph">+</span>
+            <span>新建学习对话</span>
+            <kbd>N</kbd>
+        </button>
+
+        <nav class="main-nav" aria-label="主导航">
+            <p class="nav-label">工作台</p>
+            <button class="nav-item active" type="button" data-view="chat">
+                <span class="nav-icon" data-icon="chat"></span>
+                <span>对话</span>
+                <span class="nav-active-dot"></span>
+            </button>
+            <button class="nav-item" type="button" data-view="plan">
+                <span class="nav-icon" data-icon="map"></span>
+                <span>学习计划</span>
+            </button>
+            <button class="nav-item" type="button" data-view="quiz">
+                <span class="nav-icon" data-icon="target"></span>
+                <span>测验</span>
+            </button>
+            <button class="nav-item" type="button" data-view="progress">
+                <span class="nav-icon" data-icon="chart"></span>
+                <span>学习进度</span>
+            </button>
+            <button class="nav-item" type="button" data-view="guide">
+                <span class="nav-icon" data-icon="book"></span>
+                <span>使用手册</span>
+            </button>
+        </nav>
+
+        <div class="recent-block">
+            <div class="recent-head">
+                <span>最近对话</span>
+                <button class="icon-button subtle" id="refresh-sessions" type="button" title="刷新">
+                    <span data-icon="refresh"></span>
+                </button>
+            </div>
+            <div class="session-list" id="session-list">
+                <p class="sidebar-empty">还没有对话。提出第一个问题吧。</p>
+            </div>
+        </div>
+
+        <div class="sidebar-foot">
+            <div class="ai-card">
+                <div class="ai-card-head">
+                    <span class="status-dot"></span>
+                    <span id="ai-label">本地演示模式</span>
+                    <span class="ai-badge" id="ai-badge">DEMO</span>
+                </div>
+                <p id="ai-detail">无需密钥，完整功能可直接体验</p>
+            </div>
+            <p class="version-line">知序 v1.0 <span>·</span> Struts 2.5 + MySQL 8</p>
+        </div>
+    </aside>
+    <button class="sidebar-scrim" id="sidebar-scrim" type="button" aria-label="关闭导航"></button>
+
+    <main class="main">
+        <header class="topbar">
+            <button class="icon-button menu-button" id="menu-button" type="button" aria-label="打开导航">
+                <span data-icon="menu"></span>
+            </button>
+            <div class="crumbs">
+                <span>学习工作室</span>
+                <i>/</i>
+                <strong id="crumb-title">对话</strong>
+            </div>
+            <div class="topbar-right">
+                <button class="icon-button top-help" id="help-button" type="button" title="使用手册" aria-label="使用手册">
+                    <span data-icon="help"></span>
+                </button>
+                <div class="ai-pill" id="ai-pill">
+                    <span class="status-dot"></span>
+                    <b id="ai-pill-label">本地演示</b>
+                </div>
+                <div class="date-chip" id="date-chip">11 月 3 日 · 周二</div>
+                <div class="learner-avatar" title="学习者">学</div>
+            </div>
+        </header>
+
+        <section class="view view-chat active" id="view-chat">
+            <div class="chat-layout">
+                <div class="chat-column">
+                    <div class="mode-bar">
+                        <div class="mode-bar-label">
+                            <span class="signal-dot"></span>
+                            学习模式
+                        </div>
+                        <div class="mode-options" role="tablist" aria-label="学习模式">
+                            <button class="mode-btn active" type="button" data-mode="tutor" role="tab">
+                                <span data-icon="compass"></span><span>启发导师</span>
+                            </button>
+                            <button class="mode-btn" type="button" data-mode="explain" role="tab">
+                                <span data-icon="layers"></span><span>概念拆解</span>
+                            </button>
+                            <button class="mode-btn" type="button" data-mode="plan" role="tab">
+                                <span data-icon="map"></span><span>学习规划</span>
+                            </button>
+                            <button class="mode-btn" type="button" data-mode="quiz" role="tab">
+                                <span data-icon="target"></span><span>测验教练</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="conversation" id="conversation">
+                        <div class="welcome" id="welcome">
+                            <div class="welcome-head">
+                                <div class="eyebrow"><span></span> YOUR LEARNING STUDIO</div>
+                                <h1>今天，想把什么<br><em>真正弄懂？</em></h1>
+                                <p>不只得到一个答案，而是留下一套能带走的方法。</p>
+                            </div>
+
+                            <div class="quick-grid">
+                                <button class="quick-card" type="button" data-quick="chat" data-mode="explain"
+                                        data-prompt="用费曼法解释：什么是机会成本？">
+                                    <span class="quick-icon terracotta" data-icon="layers"></span>
+                                    <span class="quick-copy">
+                                        <span class="quick-kicker">概念拆解</span>
+                                        <strong>用一个生活例子解释「机会成本」</strong>
+                                    </span>
+                                    <span class="quick-arrow" data-icon="arrow-up-right"></span>
+                                </button>
+                                <button class="quick-card" type="button" data-quick="plan"
+                                        data-goal="用 Python 完成数据分析入门" data-weeks="6">
+                                    <span class="quick-icon forest" data-icon="map"></span>
+                                    <span class="quick-copy">
+                                        <span class="quick-kicker">学习规划</span>
+                                        <strong>把「Python 数据分析」排成 6 周路线</strong>
+                                    </span>
+                                    <span class="quick-arrow" data-icon="arrow-up-right"></span>
+                                </button>
+                                <button class="quick-card" type="button" data-quick="quiz"
+                                        data-topic="Spring 事务与 AOP">
+                                    <span class="quick-icon gold" data-icon="target"></span>
+                                    <span class="quick-copy">
+                                        <span class="quick-kicker">诊断测验</span>
+                                        <strong>测测我对 Spring 事务的理解</strong>
+                                    </span>
+                                    <span class="quick-arrow" data-icon="arrow-up-right"></span>
+                                </button>
+                                <button class="quick-card" type="button" data-quick="chat" data-mode="tutor"
+                                        data-prompt="我学「递归」总是绕不出来，应该从哪开始？">
+                                    <span class="quick-icon sage" data-icon="compass"></span>
+                                    <span class="quick-copy">
+                                        <span class="quick-kicker">拆解卡点</span>
+                                        <strong>递归总是绕不出来，从哪开始？</strong>
+                                    </span>
+                                    <span class="quick-arrow" data-icon="arrow-up-right"></span>
+                                </button>
+                            </div>
+
+                            <div class="welcome-foot">
+                                <div class="method-line">
+                                    <span class="method-icon" data-icon="spark"></span>
+                                    <span><strong>知序的方法</strong> 提问 → 练习 → 反馈 → 间隔复习</span>
+                                </div>
+                                <p class="welcome-note">你的每一步学习都会留下记录，用来调整下一段节奏。</p>
+                            </div>
+                        </div>
+
+                        <div class="message-list" id="message-list"></div>
+                    </div>
+
+                    <div class="composer-area">
+                        <form class="composer" id="composer">
+                            <textarea id="message-input" rows="1"
+                                      placeholder="描述你卡住的地方，或贴上一段想弄懂的内容…"
+                                      aria-label="输入学习问题"></textarea>
+                            <div class="composer-bottom">
+                                <div class="composer-hint">
+                                    <span class="key-hint">Enter</span> 发送
+                                    <span class="hint-sep">·</span>
+                                    <span class="key-hint">Shift + Enter</span> 换行
+                                </div>
+                                <div class="composer-actions">
+                                    <span class="mode-note" id="mode-note">启发导师 · 先定位卡点</span>
+                                    <button class="send-button" id="send-button" type="submit" aria-label="发送">
+                                        <span data-icon="send"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                        <p class="disclaimer">AI 可能会犯错。重要知识请交叉验证，真正的理解来自你自己的复述与练习。</p>
+                    </div>
+                </div>
+
+                <aside class="context-panel">
+                    <div class="context-head">
+                        <span>学习脉搏</span>
+                        <span class="context-date" id="context-date"></span>
+                    </div>
+
+                    <div class="focus-card">
+                        <div class="ring-wrap">
+                            <svg class="progress-ring" viewBox="0 0 120 120" aria-hidden="true">
+                                <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+                                <circle class="ring-fg" id="today-ring" cx="60" cy="60" r="52"></circle>
+                            </svg>
+                            <div class="ring-copy">
+                                <strong id="today-minutes">0</strong>
+                                <span>分钟</span>
+                            </div>
+                        </div>
+                        <div class="focus-copy">
+                            <span class="tiny-tag">今日专注</span>
+                            <h3 id="focus-title">从一个好问题开始</h3>
+                            <p id="focus-note">建议先投入 25 分钟，完成一次完整的提问与复述。</p>
+                        </div>
+                    </div>
+
+                    <div class="mini-stats">
+                        <div>
+                            <span>连续学习</span>
+                            <strong id="streak-days">0<small> 天</small></strong>
+                        </div>
+                        <div>
+                            <span>测验正确率</span>
+                            <strong id="quiz-accuracy">0<small>%</small></strong>
+                        </div>
+                    </div>
+
+                    <div class="context-section">
+                        <div class="context-title">
+                            <span>知识地图</span>
+                            <button type="button" data-jump="progress">查看全部</button>
+                        </div>
+                        <div class="topic-list" id="context-topics">
+                            <p class="context-empty">完成一次测验后，这里会出现你的掌握度。</p>
+                        </div>
+                    </div>
+
+                    <div class="context-section">
+                        <div class="context-title">
+                            <span>当前路线</span>
+                            <button type="button" data-jump="plan">学习计划</button>
+                        </div>
+                        <div id="context-plan" class="context-plan">
+                            <p class="context-empty">还没有生成学习路线。</p>
+                        </div>
+                    </div>
+
+                    <div class="quote-card">
+                        <span class="quote-mark">“</span>
+                        <p>学习不是把信息搬进脑子，而是把脑子里的模型重新搭一遍。</p>
+                        <span class="quote-source">— 知序学习手记</span>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <section class="view view-page" id="view-plan">
+            <div class="page">
+                <header class="page-head">
+                    <div>
+                        <div class="eyebrow"><span></span> STUDY ROADMAP</div>
+                        <h1>把目标，铺成一条<br><em>走得完的路。</em></h1>
+                        <p>输入目标与时间，让 AI 把「想学会」拆成每周可验收的小步。</p>
+                    </div>
+                    <div class="page-stamp">
+                        <span>路线图</span>
+                        <strong id="plan-count">0</strong>
+                        <small>份已生成</small>
+                    </div>
+                </header>
+
+                <div class="plan-layout">
+                    <div class="plan-side">
+                        <form class="panel form-card" id="plan-form">
+                            <div class="form-head">
+                                <span class="step-number">01</span>
+                                <div>
+                                    <h3>定义你的目标</h3>
+                                    <p>越具体，路线越可用。</p>
+                                </div>
+                            </div>
+                            <label class="field">
+                                <span>学习目标</span>
+                                <input id="plan-goal" type="text" maxlength="120"
+                                       placeholder="例如：能独立用 Python 做数据分析" required>
+                            </label>
+                            <label class="field">
+                                <span>当前基础</span>
+                                <select id="plan-level">
+                                    <option value="beginner">零基础，从概念开始</option>
+                                    <option value="basic">有一些基础，能看懂例子</option>
+                                    <option value="intermediate">进阶，能独立完成小练习</option>
+                                    <option value="advanced">精进，追求深度与项目输出</option>
+                                </select>
+                            </label>
+                            <div class="field-row">
+                                <label class="field">
+                                    <span>每周投入</span>
+                                    <div class="input-suffix">
+                                        <input id="plan-hours" type="number" min="1" max="40" value="6">
+                                        <i>小时</i>
+                                    </div>
+                                </label>
+                                <label class="field">
+                                    <span>计划周期</span>
+                                    <select id="plan-weeks">
+                                        <option value="4">4 周 · 快速入门</option>
+                                        <option value="6" selected>6 周 · 稳步推进</option>
+                                        <option value="8">8 周 · 系统掌握</option>
+                                        <option value="12">12 周 · 深度精进</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <button class="primary-button" id="plan-submit" type="submit">
+                                <span>生成我的路线</span>
+                                <span class="button-icon" data-icon="arrow-right"></span>
+                            </button>
+                            <p class="form-note">生成后可继续对话，让 AI 根据你的进度调整节奏。</p>
+                        </form>
+
+                        <div class="panel method-card">
+                            <div class="method-head">
+                                <span class="method-icon" data-icon="compass"></span>
+                                <div>
+                                    <strong>好路线的四个标准</strong>
+                                    <span>不必排满，要能走完</span>
+                                </div>
+                            </div>
+                            <ol class="method-steps">
+                                <li><b>有终点</b><span>每周都有可验收的成果</span></li>
+                                <li><b>有节奏</b><span>输入、练习、复盘交替出现</span></li>
+                                <li><b>有反馈</b><span>错误被归类，而不是被跳过</span></li>
+                                <li><b>有输出</b><span>最后能讲清或做出一个作品</span></li>
+                            </ol>
+                        </div>
+
+                        <div class="panel history-card">
+                            <div class="history-head">
+                                <strong>最近路线</strong>
+                                <span id="plan-history-count">0</span>
+                            </div>
+                            <div id="plan-history" class="history-list">
+                                <p class="context-empty">还没有历史路线。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="plan-main">
+                        <div class="empty-panel plan-empty" id="plan-empty">
+                            <div class="empty-orbit" aria-hidden="true">
+                                <span class="orbit-dot one"></span>
+                                <span class="orbit-dot two"></span>
+                                <span class="orbit-core">路</span>
+                            </div>
+                            <h2>你的下一段学习，<br>会在这里展开。</h2>
+                            <p>在设置区写下一个具体目标，AI 会生成一份带验收标准的周计划。</p>
+                            <div class="empty-hints">
+                                <span>拆到每周</span><i></i><span>能当天执行</span><i></i><span>可回头复盘</span>
+                            </div>
+                        </div>
+                        <div id="plan-result" class="plan-result" hidden></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="view view-page" id="view-quiz">
+            <div class="page">
+                <header class="page-head">
+                    <div>
+                        <div class="eyebrow"><span></span> DIAGNOSTIC QUIZ</div>
+                        <h1>用几道题，<br>照见<em>理解的缝隙。</em></h1>
+                        <p>测验不是审判，而是一次低成本的提取练习。答错的地方，正好是下一步的入口。</p>
+                    </div>
+                    <div class="page-stamp">
+                        <span>正确率</span>
+                        <strong id="quiz-stamp">0<small>%</small></strong>
+                        <small>累计测验</small>
+                    </div>
+                </header>
+
+                <div class="quiz-layout">
+                    <div class="quiz-side">
+                        <form class="panel form-card" id="quiz-form">
+                            <div class="form-head">
+                                <span class="step-number">02</span>
+                                <div>
+                                    <h3>设置这次诊断</h3>
+                                    <p>3-6 道题，聚焦一个主题。</p>
+                                </div>
+                            </div>
+                            <label class="field">
+                                <span>测验主题</span>
+                                <input id="quiz-topic" type="text" maxlength="120"
+                                       placeholder="例如：Java 集合、概率论、英语时态" required>
+                            </label>
+                            <div class="field">
+                                <span>难度</span>
+                                <div class="segmented" id="quiz-difficulty">
+                                    <button type="button" data-value="easy">入门</button>
+                                    <button type="button" class="active" data-value="medium">进阶</button>
+                                    <button type="button" data-value="hard">挑战</button>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <span>题目数量</span>
+                                <div class="segmented" id="quiz-count">
+                                    <button type="button" data-value="3">3 题</button>
+                                    <button type="button" class="active" data-value="5">5 题</button>
+                                    <button type="button" data-value="6">6 题</button>
+                                </div>
+                            </div>
+                            <button class="primary-button" id="quiz-submit" type="submit">
+                                <span>开始诊断</span>
+                                <span class="button-icon" data-icon="arrow-right"></span>
+                            </button>
+                            <p class="form-note">答完会给出逐题解析，并更新知识地图。</p>
+                        </form>
+
+                        <div class="panel quiz-tip-card">
+                            <span class="tip-icon" data-icon="spark"></span>
+                            <h4>先别翻资料</h4>
+                            <p>凭直觉作答更能暴露真实的理解缺口。不确定的题，也请选一个最接近的答案。</p>
+                        </div>
+                    </div>
+
+                    <div class="quiz-stage">
+                        <div class="empty-panel quiz-empty" id="quiz-empty">
+                            <div class="quiz-empty-lines" aria-hidden="true">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <h2>准备好了吗？</h2>
+                            <p>在设置区输入一个主题，让 AI 为你出一组诊断题。</p>
+                            <div class="empty-hints">
+                                <span>提取练习</span><i></i><span>即时解析</span><i></i><span>更新掌握度</span>
+                            </div>
+                        </div>
+
+                        <div class="quiz-card panel" id="quiz-run" hidden>
+                            <div class="quiz-topline">
+                                <span id="quiz-progress-label">第 1 题 / 共 5 题</span>
+                                <span class="quiz-topic-label" id="quiz-topic-label"></span>
+                            </div>
+                            <div class="quiz-progress"><span id="quiz-progress-bar"></span></div>
+                            <h2 class="quiz-question" id="quiz-question"></h2>
+                            <div class="quiz-options" id="quiz-options"></div>
+                            <div class="quiz-footer">
+                                <button class="ghost-button" id="quiz-back" type="button">上一题</button>
+                                <button class="primary-button compact" id="quiz-next" type="button">
+                                    <span>下一题</span>
+                                    <span class="button-icon" data-icon="arrow-right"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="quiz-result" class="quiz-result" hidden></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="view view-page" id="view-progress">
+            <div class="page">
+                <header class="page-head">
+                    <div>
+                        <div class="eyebrow"><span></span> LEARNING PULSE</div>
+                        <h1>看见那些，<br><em>正在积累的东西。</em></h1>
+                        <p>进度不是打卡数字，而是你留下的理解轨迹。</p>
+                    </div>
+                    <div class="page-stamp">
+                        <span>累计学习</span>
+                        <strong id="total-minutes">0<small> 分钟</small></strong>
+                        <small>所有记录</small>
+                    </div>
+                </header>
+
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <span class="stat-icon" data-icon="flame"></span>
+                        <span class="stat-label">连续学习</span>
+                        <strong id="progress-streak">0<small> 天</small></strong>
+                        <p>今天学一点，链条就不会断。</p>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-icon" data-icon="clock"></span>
+                        <span class="stat-label">本周投入</span>
+                        <strong id="progress-week">0<small> 分钟</small></strong>
+                        <p>专注块比长时间低效更有效。</p>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-icon" data-icon="target"></span>
+                        <span class="stat-label">测验正确率</span>
+                        <strong id="progress-accuracy">0<small>%</small></strong>
+                        <p id="progress-quiz-detail">还没有测验记录。</p>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-icon" data-icon="brain"></span>
+                        <span class="stat-label">追踪主题</span>
+                        <strong id="progress-topics">0<small> 个</small></strong>
+                        <p>掌握度会随每次测验更新。</p>
+                    </div>
+                </div>
+
+                <div class="progress-grid">
+                    <div class="panel chart-card">
+                        <div class="panel-head">
+                            <div>
+                                <span class="panel-kicker">THIS WEEK</span>
+                                <h3>本周学习节奏</h3>
+                            </div>
+                            <span class="chart-total" id="chart-total">0 分钟</span>
+                        </div>
+                        <div class="week-chart" id="week-chart"></div>
+                    </div>
+
+                    <div class="panel mastery-card">
+                        <div class="panel-head">
+                            <div>
+                                <span class="panel-kicker">KNOWLEDGE MAP</span>
+                                <h3>知识掌握度</h3>
+                            </div>
+                        </div>
+                        <div class="mastery-list" id="mastery-list">
+                            <p class="context-empty">完成测验后，这里会生成知识地图。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="progress-grid lower">
+                    <div class="panel activity-card">
+                        <div class="panel-head">
+                            <div>
+                                <span class="panel-kicker">RECENT TRACE</span>
+                                <h3>最近留下的痕迹</h3>
+                            </div>
+                        </div>
+                        <div class="activity-list" id="activity-list">
+                            <p class="context-empty">还没有学习记录。</p>
+                        </div>
+                    </div>
+
+                    <div class="panel routes-card">
+                        <div class="panel-head">
+                            <div>
+                                <span class="panel-kicker">ROADMAPS</span>
+                                <h3>学习路线</h3>
+                            </div>
+                            <button class="text-button" type="button" data-jump="plan">新建路线</button>
+                        </div>
+                        <div class="route-list" id="route-list">
+                            <p class="context-empty">还没有生成学习路线。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="view view-page" id="view-guide">
+            <div class="page guide-page">
+                <header class="page-head guide-head">
+                    <div>
+                        <div class="eyebrow"><span></span> FIELD MANUAL · 使用手册</div>
+                        <h1>把「知序」<br><em>用成自己的工作台。</em></h1>
+                        <p>从第一次提问，到形成一条能复盘的学习路线。这份手册解释每个按钮在做什么，以及怎样让它真正帮上忙。</p>
+                    </div>
+                    <div class="guide-current">
+                        <span class="guide-current-label">当前引擎</span>
+                        <strong id="guide-ai-mode">本地演示</strong>
+                        <small id="guide-ai-detail">无需密钥，完整流程可体验</small>
+                    </div>
+                </header>
+
+                <div class="guide-layout">
+                    <aside class="guide-toc" aria-label="手册目录">
+                        <span class="guide-toc-label">CONTENTS</span>
+                        <a href="#guide-start" data-guide-link="guide-start" class="active">01 · 五分钟开始</a>
+                        <a href="#guide-modes" data-guide-link="guide-modes">02 · 四种学习模式</a>
+                        <a href="#guide-plan" data-guide-link="guide-plan">03 · 学习计划</a>
+                        <a href="#guide-quiz" data-guide-link="guide-quiz">04 · 诊断测验</a>
+                        <a href="#guide-progress" data-guide-link="guide-progress">05 · 学习进度</a>
+                        <a href="#guide-ai" data-guide-link="guide-ai">06 · 接入真实 AI</a>
+                        <a href="#guide-keys" data-guide-link="guide-keys">07 · 快捷键与数据</a>
+                        <a href="#guide-faq" data-guide-link="guide-faq">08 · 常见问题</a>
+                        <a href="#guide-dev" data-guide-link="guide-dev">09 · 开发者速查</a>
+                        <div class="guide-toc-note">
+                            <span class="status-dot"></span>
+                            <span>所有记录保存在本地</span>
+                        </div>
+                    </aside>
+
+                    <div class="guide-content">
+                        <section class="guide-section" id="guide-start">
+                            <div class="guide-section-head">
+                                <span class="guide-number">01</span>
+                                <div>
+                                    <span class="guide-kicker">QUICK START</span>
+                                    <h2>五分钟，跑通第一个学习闭环</h2>
+                                    <p>不用先读完所有功能。先完成一次「提问 → 复述 → 测验 → 看记录」。</p>
+                                </div>
+                            </div>
+
+                            <div class="guide-steps">
+                                <div class="guide-step">
+                                    <span class="step-index">1</span>
+                                    <div>
+                                        <h3>选一个学习模式</h3>
+                                        <p>在「对话」顶部选择模式。第一次使用建议从「启发导师」开始，它不会直接替你总结，而是先定位你卡在哪里。</p>
+                                    </div>
+                                </div>
+                                <div class="guide-step">
+                                    <span class="step-index">2</span>
+                                    <div>
+                                        <h3>把问题说到可执行</h3>
+                                        <p>不要只写「我想学 Java」。试试「我想理解 HashMap 扩容，为什么容量是 2 的幂？」——包含主题、具体卡点和你的猜测。</p>
+                                    </div>
+                                </div>
+                                <div class="guide-step">
+                                    <span class="step-index">3</span>
+                                    <div>
+                                        <h3>用输出而不是「看懂」来检验</h3>
+                                        <p>让 AI 出几道题，或尝试用自己的话复述。答错和讲不清的地方，才是下一轮学习的入口。</p>
+                                    </div>
+                                </div>
+                                <div class="guide-step">
+                                    <span class="step-index">4</span>
+                                    <div>
+                                        <h3>回到进度页，决定下一步</h3>
+                                        <p>看连续天数、正确率和知识地图。不要追求把时间排满，优先处理最薄弱的主题。</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="guide-callout">
+                                <span class="callout-icon" data-icon="spark"></span>
+                                <div>
+                                    <strong>最小闭环</strong>
+                                    <p>一个具体问题 → 一次自己的复述 → 一组诊断题 → 一条下周行动。重复这个循环，比收藏一堆资料更有用。</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="guide-section" id="guide-modes">
+                            <div class="guide-section-head">
+                                <span class="guide-number">02</span>
+                                <div>
+                                    <span class="guide-kicker">MODES</span>
+                                    <h2>四种模式，对应四种学习动作</h2>
+                                    <p>模式改变的是 AI 的教学策略，不是换一个「人设」。</p>
+                                </div>
+                            </div>
+
+                            <div class="mode-guide-grid">
+                                <article class="mode-guide-card">
+                                    <span class="mode-guide-icon terracotta" data-icon="compass"></span>
+                                    <span class="mode-guide-tag">TUTOR</span>
+                                    <h3>启发导师</h3>
+                                    <p>先问 1-2 个问题定位卡点，再给最小提示，让你自己往前走一步。</p>
+                                    <span class="mode-guide-best">适合：完全没思路、似懂非懂、想建立推导能力</span>
+                                </article>
+                                <article class="mode-guide-card">
+                                    <span class="mode-guide-icon forest" data-icon="layers"></span>
+                                    <span class="mode-guide-tag">EXPLAIN</span>
+                                    <h3>概念拆解</h3>
+                                    <p>用费曼结构输出：一句话版本、生活类比、三步拆解、常见误区、自测问题。</p>
+                                    <span class="mode-guide-best">适合：第一次接触概念、需要建立直觉</span>
+                                </article>
+                                <article class="mode-guide-card">
+                                    <span class="mode-guide-icon gold" data-icon="map"></span>
+                                    <span class="mode-guide-tag">PLAN</span>
+                                    <h3>学习规划</h3>
+                                    <p>在对话里讨论目标与约束；需要完整周路线时，去「学习计划」页面生成。</p>
+                                    <span class="mode-guide-best">适合：准备考试、转行、系统入门</span>
+                                </article>
+                                <article class="mode-guide-card">
+                                    <span class="mode-guide-icon sage" data-icon="target"></span>
+                                    <span class="mode-guide-tag">QUIZ</span>
+                                    <h3>测验教练</h3>
+                                    <p>先用开放问题诊断理解，再引导你到「测验」页做选择题并回看解析。</p>
+                                    <span class="mode-guide-best">适合：复习、考前查漏、验证是否真的掌握</span>
+                                </article>
+                            </div>
+
+                            <div class="guide-note">
+                                <strong>一个实用习惯</strong>
+                                <p>每次只带着一个问题进入对话。问题越窄，AI 越容易给出能落地的提示；一次问五个主题，通常只会得到五段泛泛而谈。</p>
+                            </div>
+                        </section>
+
+                        <section class="guide-section" id="guide-plan">
+                            <div class="guide-section-head">
+                                <span class="guide-number">03</span>
+                                <div>
+                                    <span class="guide-kicker">ROADMAP</span>
+                                    <h2>把「想学会」拆成能验收的周</h2>
+                                    <p>计划不是日程表。好的计划会告诉你：这一周做什么、做到什么程度算过关。</p>
+                                </div>
+                            </div>
+
+                            <div class="guide-two-col">
+                                <div class="guide-panel">
+                                    <h3>表单怎么填</h3>
+                                    <dl class="guide-defs">
+                                        <dt>学习目标</dt>
+                                        <dd>写成可观察的结果。例如「能独立用 Python 完成一份数据清洗报告」，而不是「学好 Python」。</dd>
+                                        <dt>当前基础</dt>
+                                        <dd>诚实选择。选高了会得到跳步的计划，选低了会浪费前两周。</dd>
+                                        <dt>每周投入</dt>
+                                        <dd>填你<strong>真正能保证</strong>的小时数，而不是理想值。每周 4 小时持续六周，胜过每周 20 小时坚持三天。</dd>
+                                        <dt>计划周期</dt>
+                                        <dd>入门 4-6 周，系统掌握 8 周，深度精进 12 周。周期越短，越需要明确取舍。</dd>
+                                    </dl>
+                                </div>
+                                <div class="guide-panel warm">
+                                    <h3>路线怎么读</h3>
+                                    <ul class="guide-list">
+                                        <li><b>本周主题</b>：这一周只围绕一个问题展开。</li>
+                                        <li><b>本周验收</b>：能演示、能解释、能产出的结果。不是「看完了」。 </li>
+                                        <li><b>练习方式</b>：具体到可以当天开始的动作。</li>
+                                        <li><b>执行提醒</b>：关于节奏、复盘和间隔复习的建议。</li>
+                                    </ul>
+                                    <div class="guide-mini-callout">如果某一周的任务无法在当天开始，把它改小，而不是等「有空再说」。</div>
+                                </div>
+                            </div>
+
+                            <div class="guide-callout gold">
+                                <span class="callout-icon" data-icon="lightbulb"></span>
+                                <div>
+                                    <strong>验收标准要用动词开头</strong>
+                                    <p>「理解并发」不可验收；「能画出线程状态图并解释三种切换」可以。生成路线后，先检查每周是否都有这样的动词。</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="guide-section" id="guide-quiz">
+                            <div class="guide-section-head">
+                                <span class="guide-number">04</span>
+                                <div>
+                                    <span class="guide-kicker">DIAGNOSTIC QUIZ</span>
+                                    <h2>用几道题，找到理解的缝隙</h2>
+                                    <p>测验不是审判。它是一次低成本的提取练习，目的是暴露缺口，而不是证明你不行。</p>
+                                </div>
+                            </div>
+
+                            <div class="quiz-manual-flow">
+                                <div><span>01</span><strong>设置主题</strong><p>越具体越好，例如「Java 集合」而不是「编程」。</p></div>
+                                <i></i>
+                                <div><span>02</span><strong>凭直觉作答</strong><p>不要翻资料。不确定也选一个最接近的答案。</p></div>
+                                <i></i>
+                                <div><span>03</span><strong>看逐题解析</strong><p>重点看「为什么错」，而不是只记正确答案。</p></div>
+                                <i></i>
+                                <div><span>04</span><strong>间隔后重做</strong><p>隔一天再测一次，检验是否真正留下。</p></div>
+                            </div>
+
+                            <div class="guide-score-grid">
+                                <div class="score-band high"><strong>80-100</strong><span>理解已经成形</span><p>尝试更难的题，或向别人讲解一次。</p></div>
+                                <div class="score-band mid"><strong>60-79</strong><span>骨架有了</span><p>回看错题涉及的概念，补上边界条件。</p></div>
+                                <div class="score-band low"><strong>0-59</strong><span>先回到概念</span><p>不要连续刷题。先用自己的话解释一个核心概念。</p></div>
+                            </div>
+
+                            <div class="guide-note">
+                                <strong>掌握度怎么更新</strong>
+                                <p>每个主题的历史掌握度占 60%，本次测验得分占 40%。这让一次高分不会立刻「封神」，一次失误也不会把之前的积累清零。</p>
+                            </div>
+                        </section>
+
+                        <section class="guide-section" id="guide-progress">
+                            <div class="guide-section-head">
+                                <span class="guide-number">05</span>
+                                <div>
+                                    <span class="guide-kicker">LEARNING PULSE</span>
+                                    <h2>看见那些正在积累的东西</h2>
+                                    <p>进度页不是打卡排行榜。它只回答一个问题：下一步应该把时间放在哪里？</p>
+                                </div>
+                            </div>
+
+                            <div class="guide-metrics">
+                                <div class="metric-guide">
+                                    <span class="metric-guide-icon" data-icon="flame"></span>
+                                    <div><h3>连续学习</h3><p>今天或昨天有学习事件即视为链条未断；一旦断档，从下一次学习重新计数。</p></div>
+                                </div>
+                                <div class="metric-guide">
+                                    <span class="metric-guide-icon" data-icon="clock"></span>
+                                    <div><h3>本周投入</h3><p>最近 7 天的学习事件时长之和。它是节奏指标，不是精确计时器。</p></div>
+                                </div>
+                                <div class="metric-guide">
+                                    <span class="metric-guide-icon" data-icon="target"></span>
+                                    <div><h3>测验正确率</h3><p>所有已提交测验的累计正确率。比单次分数更能反映稳定水平。</p></div>
+                                </div>
+                                <div class="metric-guide">
+                                    <span class="metric-guide-icon" data-icon="brain"></span>
+                                    <div><h3>知识掌握度</h3><p>按主题聚合的滑动平均分。只记录做过测验的主题。</p></div>
+                                </div>
+                            </div>
+
+                            <div class="guide-table-wrap">
+                                <table class="guide-table">
+                                    <thead>
+                                    <tr><th>学习事件</th><th>记录时长</th><th>说明</th></tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr><td>完成一次对话</td><td>1 分钟</td><td>每次成功问答记录一次，用于连续性。</td></tr>
+                                    <tr><td>生成学习路线</td><td>15 分钟</td><td>视为一次规划与复盘投入。</td></tr>
+                                    <tr><td>完成主题测验</td><td>6-12 分钟</td><td>按题量折算，3 题约 6 分钟，6 题 12 分钟。</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        <section class="guide-section" id="guide-ai">
+                            <div class="guide-section-head">
+                                <span class="guide-number">06</span>
+                                <div>
+                                    <span class="guide-kicker">AI ENGINE</span>
+                                    <h2>演示模式与真实模型</h2>
+                                    <p>默认不依赖任何外部服务。配置 API Key 后，自动切换到真实模型；异常时会降级，不会让页面崩溃。</p>
+                                </div>
+                            </div>
+
+                            <div class="engine-compare">
+                                <div class="engine-card">
+                                    <div class="engine-card-head"><span class="status-dot"></span><strong>本地演示模式</strong><span class="engine-badge">默认</span></div>
+                                    <ul>
+                                        <li>无需密钥，开箱即用</li>
+                                        <li>对话有教学结构，计划与题库可完整走通</li>
+                                        <li>适合体验产品流程、演示与二次开发</li>
+                                    </ul>
+                                </div>
+                                <div class="engine-card live">
+                                    <div class="engine-card-head"><span class="status-dot"></span><strong>真实模型</strong><span class="engine-badge">LIVE</span></div>
+                                    <ul>
+                                        <li>任意 OpenAI Chat Completions 兼容服务</li>
+                                        <li>OpenAI、DeepSeek、通义、Ollama、vLLM 均可</li>
+                                        <li>生成内容更贴合你的主题与材料</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="guide-code-block">
+                                <div class="code-head"><span>PowerShell · 接入 DeepSeek</span><button type="button" class="copy-button visible" data-copy-target="guide-deepseek-code">复制</button></div>
+                                <pre><code id="guide-deepseek-code">$env:AI_BASE_URL="https://api.deepseek.com/v1"
+$env:AI_API_KEY="sk-..."
+$env:AI_MODEL="deepseek-chat"
+# 写入 Tomcat 9 的 bin/setenv.bat，再重启 Tomcat</code></pre>
+                            </div>
+
+                            <div class="guide-table-wrap">
+                                <table class="guide-table">
+                                    <thead>
+                                    <tr><th>环境变量</th><th>默认值</th><th>作用</th></tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr><td><code>AI_BASE_URL</code></td><td>OpenAI 官方地址</td><td>接口根路径，不含 <code>/chat/completions</code></td></tr>
+                                    <tr><td><code>AI_API_KEY</code></td><td>空</td><td>为空即本地演示模式；只存在服务端</td></tr>
+                                    <tr><td><code>AI_MODEL</code></td><td><code>gpt-4o-mini</code></td><td>模型名称</td></tr>
+                                    <tr><td><code>AI_TIMEOUT_SECONDS</code></td><td><code>60</code></td><td>请求超时时间</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="guide-note">
+                                <strong>隐私边界</strong>
+                                <p>使用演示模式时，内容不会离开本机。接入真实模型后，对话与提示词会发送到你配置的服务商；请按对方的隐私政策处理敏感信息。</p>
+                            </div>
+                        </section>
+
+                        <section class="guide-section" id="guide-keys">
+                            <div class="guide-section-head">
+                                <span class="guide-number">07</span>
+                                <div>
+                                    <span class="guide-kicker">SHORTCUTS & DATA</span>
+                                    <h2>快捷键，以及你的数据在哪里</h2>
+                                    <p>少一点鼠标操作，多一点连续思考。</p>
+                                </div>
+                            </div>
+
+                            <div class="guide-two-col">
+                                <div class="guide-panel">
+                                    <h3>键盘快捷键</h3>
+                                    <div class="shortcut-row"><span>发送消息</span><span class="keys"><kbd>Enter</kbd></span></div>
+                                    <div class="shortcut-row"><span>换行</span><span class="keys"><kbd>Shift</kbd><i>+</i><kbd>Enter</kbd></span></div>
+                                    <div class="shortcut-row"><span>新建对话</span><span class="keys"><kbd>N</kbd></span></div>
+                                    <div class="shortcut-row"><span>关闭移动端导航</span><span class="keys"><kbd>Esc</kbd></span></div>
+                                </div>
+                                <div class="guide-panel warm">
+                                    <h3>数据与重置</h3>
+                                    <ul class="guide-list">
+                                        <li>记录保存在 MySQL 8 数据库 <code>learning_assistant</code>。</li>
+                                        <li>核心表：会话、消息、学习路线、题集、测验成绩、主题掌握度。</li>
+                                        <li>重启 Tomcat 不会丢失学习记录。</li>
+                                        <li>删除数据库并重新执行 <code>db/mysql/init.sql</code> 即可恢复空白状态。</li>
+                                        <li>当前版本是单学习者工作台，没有账号体系。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="guide-section" id="guide-faq">
+                            <div class="guide-section-head">
+                                <span class="guide-number">08</span>
+                                <div>
+                                    <span class="guide-kicker">FAQ</span>
+                                    <h2>几个常见问题</h2>
+                                    <p>如果你遇到的情况不在下面，先用「对话」描述现象，再让 AI 帮你定位。</p>
+                                </div>
+                            </div>
+
+                            <div class="faq-list">
+                                <details class="faq-item" open>
+                                    <summary>为什么回答看起来像模板？<span></span></summary>
+                                    <p>当前处于本地演示模式。页面顶栏会显示「本地演示」；配置 <code>AI_API_KEY</code> 并重启后会切换到真实模型。演示模式的设计目标是让完整流程可体验，而不是模拟某个具体模型的语言风格。</p>
+                                </details>
+                                <details class="faq-item">
+                                    <summary>生成计划或出题失败了怎么办？<span></span></summary>
+                                    <p>真实模型返回异常时，系统会自动降级到本地内容。检查 API Key、Base URL、模型名和网络；如果是自建服务，确认它兼容 <code>/chat/completions</code> 协议。</p>
+                                </details>
+                                <details class="faq-item">
+                                    <summary>测验答错后，掌握度会下降很多吗？<span></span></summary>
+                                    <p>不会。掌握度按 60% 历史 + 40% 本次计算，一次低分会拉低但不会清零。连续多次低分才会明显下降，这时应该回到概念而不是继续刷题。</p>
+                                </details>
+                                <details class="faq-item">
+                                    <summary>可以同时学多个主题吗？<span></span></summary>
+                                    <p>可以，但建议一次只保留一个「主路线」。对话可以随时切换主题；学习计划页会保存最近几条路线，便于对比和调整。</p>
+                                </details>
+                                <details class="faq-item">
+                                    <summary>怎样让 AI 的回答更适合我？<span></span></summary>
+                                    <p>提供三样东西：你的基础、你卡住的具体一步、你希望得到的输出形式。例如：「我有 Python 基础，卡在装饰器的闭包，请用生活类比解释，最后给我一道自测题。」</p>
+                                </details>
+                            </div>
+                        </section>
+
+                        <section class="guide-section" id="guide-dev">
+                            <div class="guide-section-head">
+                                <span class="guide-number">09</span>
+                                <div>
+                                    <span class="guide-kicker">FOR DEVELOPERS</span>
+                                    <h2>开发者速查</h2>
+                                    <p>业务 HTTP 层由 Struts 2.5 Action 承载；Spring 5.3 负责依赖注入与数据访问；应用以 WAR 形式运行在外部 Tomcat 9。</p>
+                                </div>
+                            </div>
+
+                            <div class="guide-dev-grid">
+                                <div class="guide-panel">
+                                    <h3>请求链路</h3>
+                                    <pre class="guide-pre">浏览器 /api/*
+  → StrutsPrepareAndExecuteFilter
+  → Struts Action
+  → Service
+  → JdbcTemplate + MySQL 8 / AiClient</pre>
+                                </div>
+                                <div class="guide-panel">
+                                    <h3>核心入口</h3>
+                                    <ul class="guide-list">
+                                        <li><code>src/main/resources/struts.xml</code> · Action 映射</li>
+                                        <li><code>.../action/</code> · JSON 边界与错误状态</li>
+                                        <li><code>.../service/</code> · 对话、计划、测验、统计</li>
+                                        <li><code>.../ai/PromptLibrary.java</code> · 教学提示词</li>
+                                        <li><code>src/main/webapp/</code> · 无构建前端</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="guide-table-wrap">
+                                <table class="guide-table api-table">
+                                    <thead>
+                                    <tr><th>方法</th><th>路径</th><th>用途</th></tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr><td>GET</td><td><code>/api/bootstrap</code></td><td>首页统计、会话、路线、AI 状态</td></tr>
+                                    <tr><td>POST</td><td><code>/api/chat</code></td><td>对话</td></tr>
+                                    <tr><td>POST</td><td><code>/api/plan</code></td><td>生成学习路线</td></tr>
+                                    <tr><td>POST</td><td><code>/api/quiz</code></td><td>生成测验</td></tr>
+                                    <tr><td>POST</td><td><code>/api/quiz/grade</code></td><td>判分与解析</td></tr>
+                                    <tr><td>GET</td><td><code>/api/dashboard</code></td><td>学习统计</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <p class="guide-dev-note">完整启动、配置、数据表与扩展说明见仓库根目录的 <code>README.md</code>。测试命令：<code>.\mvnw.cmd test</code>。</p>
+                        </section>
+
+                        <div class="guide-end">
+                            <span class="guide-end-mark" data-icon="spark"></span>
+                            <div>
+                                <span class="guide-kicker">READY WHEN YOU ARE</span>
+                                <h2>手册读到这里就够了。</h2>
+                                <p>剩下的部分，要在一次真实的提问里发生。</p>
+                            </div>
+                            <button class="primary-button compact" type="button" data-jump="chat">
+                                <span>回到对话</span>
+                                <span class="button-icon" data-icon="arrow-right"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

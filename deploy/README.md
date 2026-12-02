@@ -1,60 +1,81 @@
-# 部署说明 · 知序 AI 学习工作室
+# 本机部署脚本 · 知序 AI 学习工作室
 
-> 完整的部署手册（构建、外部 Tomcat、systemd、Nginx、备份、排障）见 [../Deploy.md](../Deploy.md)。本文件只保留本机一键启动/停止的速查。
+> 完整部署手册见 [../Deploy.md](../Deploy.md)。本文件只说明 `deploy/` 下的两个 Windows 脚本。
 
-## 一、日常启动 / 停止
+## 1. 前置条件
 
-| 操作 | 方式 |
+| 组件 | 要求 |
 |---|---|
-| 启动 | 双击 `deploy\start.cmd`（后台运行，浏览器自动打开 http://localhost:8080） |
-| 停止 | 双击 `deploy\stop.cmd`（只停占用 8080 的 java/javaw 进程） |
-| 日志 | `logs\app.log` |
-
-启动脚本会先检查 8080 是否已被占用，已占用就直接打开页面，不会重复启动第二个实例
-（文件型 H2 会被第二个实例锁定，导致启动失败）。
-
-## 二、构建产物
-
-打包命令：
+| JDK | 8 或 11，`JAVA_HOME` 指向 JDK |
+| Tomcat | **9.0.x**，`CATALINA_HOME` 指向 Tomcat 目录 |
+| MySQL | 8.0.x，已执行 `db/mysql/init.sql` |
+| 构建产物 | `target/learning-assistant.war` |
 
 ```powershell
-.\mvnw.cmd -B package
+$env:JAVA_HOME    = "C:\Program Files\Java\jdk-11"
+$env:CATALINA_HOME = "D:\apache-tomcat-9.0.124"
+
+# 初始化数据库（只做一次；PowerShell 不支持 < 输入重定向，交给 cmd）
+cmd /c "mysql -u root -p < db\mysql\init.sql"
+
+# 构建
+.\mvnw.cmd clean package
 ```
 
-产物：`target\leaningAssistent-0.0.1-SNAPSHOT.war`（可执行 war，约 34 MB，内含 Tomcat 与全部依赖）。
-
-## 三、运行这个 war 的两种方式
-
-### 1. 直接运行（推荐，和 jar 一样）
+## 2. 启动
 
 ```powershell
-java -jar target\leaningAssistent-0.0.1-SNAPSHOT.war
+.\deploy\start.cmd
 ```
 
-`deploy\start.cmd` 就是这么启动的，已本机验证可用。
+脚本会：
 
-### 2. 部署到外部 Tomcat
+1. 校验 `CATALINA_HOME` 与 WAR；
+2. 把 `target/learning-assistant.war` 复制到 `%CATALINA_HOME%\webapps\`；
+3. 调用 Tomcat 9 的 `startup.bat`；
+4. 轮询 `http://localhost:8080/learning-assistant/api/health`，就绪后打开浏览器。
 
-把 `leaningAssistent-0.0.1-SNAPSHOT.war` 复制到 Tomcat 的 `webapps\` 目录，
-访问 `http://localhost:8080/leaningAssistent-0.0.1-SNAPSHOT/`。
+默认数据库连接：
 
-**注意需要 Tomcat 11**：本项目是 Spring Boot 4 / Jakarta EE 11（`jakarta.servlet`），
-本机现有的 `D:\apache-tomcat-9.0.124` 是 `javax.servlet`（Servlet 4.0），**无法运行**，
-部署会直接报 `ClassNotFoundException: jakarta.servlet.*` 一类的错误。
+```text
+jdbc:mysql://127.0.0.1:3306/learning_assistant
+user=learning
+password=learning123
+```
 
-## 四、接入真实 AI 模型（可选）
-
-默认不配 Key 时走「本地演示模式」，全部功能可用。要接真实模型，在启动前设置环境变量：
+如果端口/账号不同，先在当前终端设置：
 
 ```powershell
-$env:AI_BASE_URL="https://api.deepseek.com/v1"
-$env:AI_API_KEY="sk-..."
-$env:AI_MODEL="deepseek-chat"
+$env:DB_URL="jdbc:mysql://127.0.0.1:3307/learning_assistant?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+$env:DB_USERNAME="learning"
+$env:DB_PASSWORD="learning123"
 ```
 
-`deploy\start.cmd` 是独立进程启动的，环境变量请在「启动它的那个终端」里设置后运行，
-或直接改为在脚本里 `set`。
+再运行 `start.cmd`。
 
-## 五、数据位置
+## 3. 停止
 
-`data\leaningassistent.mv.db`（文件型 H2）。删除整个 `data\` 目录即可重置全部学习记录。
+```powershell
+.\deploy\stop.cmd
+```
+
+## 4. 日志
+
+| 日志 | 位置 |
+|---|---|
+| Tomcat 启动 | `%CATALINA_HOME%\logs\catalina.*.log` |
+| 应用 | `%CATALINA_HOME%\logs\learning-assistant.log` |
+
+## 5. 为什么不是 `java -jar`
+
+本项目是标准 Java EE 8 WAR，**不包含内嵌 Tomcat**，必须部署到外部 **Tomcat 9.0.x**。
+不要再尝试 `java -jar learning-assistant.war`，也不要部署到 Tomcat 10/11。
+
+## 6. 验收
+
+```powershell
+Invoke-RestMethod http://localhost:8080/learning-assistant/api/health
+Invoke-WebRequest  http://localhost:8080/learning-assistant/ -UseBasicParsing
+```
+
+健康检查返回 `"status":"ok"`、首页返回 200 即可。

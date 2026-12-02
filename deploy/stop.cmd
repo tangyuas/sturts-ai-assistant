@@ -1,19 +1,22 @@
 @echo off
 rem ============================================================
-rem  ZhiXu AI Learning Studio - stop script
-rem  Stops the Java process listening on port 8080 (java/javaw only).
+rem  ZhiXu AI Learning Studio - stop Tomcat 9
+rem  Requires: CATALINA_HOME (Tomcat 9.0.x)
+rem  Usage:    deploy\stop.cmd
 rem ============================================================
 setlocal
 chcp 65001 >nul
 
-powershell -NoProfile -Command ^
-  "$c = Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue; " ^
-  "if (-not $c) { Write-Host '[OK] Not running.'; exit 0 }; " ^
-  "$c | ForEach-Object { " ^
-  "  $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue; " ^
-  "  if ($p -and $p.ProcessName -in @('java','javaw')) { " ^
-  "    Stop-Process -Id $p.Id -Force; Write-Host ('[OK] Stopped ' + $p.ProcessName + ' PID ' + $p.Id) } " ^
-  "  else { Write-Host ('[SKIP] Port 8080 held by ' + $p.ProcessName + ' PID ' + $p.Id + ' - not ours, left running.') } }"
+if not defined CATALINA_HOME (
+  echo [ERROR] CATALINA_HOME is not set. Point it to Tomcat 9.0.x.
+  exit /b 1
+)
+if not exist "%CATALINA_HOME%\bin\shutdown.bat" (
+  echo [ERROR] Not a Tomcat directory: %CATALINA_HOME%
+  exit /b 1
+)
 
-timeout /t 1 /nobreak >nul 2>&1
+echo [INFO] Stopping Tomcat 9 at "%CATALINA_HOME%" ...
+call "%CATALINA_HOME%\bin\shutdown.bat"
+echo [OK] Shutdown request sent.
 exit /b 0

@@ -1,128 +1,189 @@
 # 知序 · AI 学习工作室
 
-> 一个用 **Apache Struts 2** 构建的 Web AI 学习助手框架：会提问、会规划、会测验，也会把学习痕迹留下来。
+> 一个用 **Java EE 8（javax.servlet）+ Struts 2.5 + Spring 5.3 + MySQL 8** 构建的 Web AI 学习助手，
+> 以 **Tomcat 9 + JDK 8/11 + Maven** 为固定运行基线，可直接打成 WAR 部署。
 
 ![知序首页](docs/preview.png)
 
+## 技术基线（全课程统一）
+
+| 层次 | 固定选型 | 版本 / 约束 |
+|---|---|---|
+| Java EE API | Servlet 4.0、JSP 2.3 | `javax.servlet.*`、`javax.servlet.jsp.*` |
+| Servlet 容器 | **Apache Tomcat 9.x** | 只使用 javax 命名空间，**不使用 Tomcat 10/11** |
+| JDK | **JDK 8 或 JDK 11** | `source/target = 1.8`，字节码 major version 52 |
+| 构建 | **Maven**（仓库自带 `mvnw`） | `<packaging>war</packaging>` |
+| 数据库 | **MySQL 8.x** | InnoDB、`utf8mb4`、`utf8mb4_0900_ai_ci`、Connector/J 8.0.33 |
+| Web 框架 | Apache Struts 2.5.33 | `StrutsPrepareAndExecuteFilter`，javax 兼容 |
+| 容器/DI | Spring Framework 5.3.39 | 通过 `web.xml` 的 `ContextLoaderListener` 启动 |
+| JSON | Jackson 2.15.4 | `com.fasterxml.jackson.*` |
+| 连接池 | HikariCP 4.0.3 | JDK 8 兼容线 |
+| AI HTTP 客户端 | Apache HttpClient 4.5.14 | 不使用 Java 11+ 的 `java.net.http` |
+| 日志 | SLF4J 1.7.36 + Log4j2 2.20.0 | 控制台 + Tomcat `logs/` |
+| 测试 | JUnit 5.10.2 + H2 2.2.224 + 嵌入式 Tomcat 9.0.98 | H2 仅测试作用域，生产只用 MySQL |
+
+> **三条红线**：不引入 Jakarta EE 9+；不使用 Tomcat 10+；仓库源码、配置和 WAR 依赖中不出现
+> Jakarta EE 9+ 命名空间。`BaselineComplianceTest` 会持续守护这三条约束。
+
 ## 这是什么
 
-知序不是「套一个聊天框」的 Demo，而是一个可继续生长的学习产品骨架：
+知序不是一个「套一个聊天框」的 Demo，而是可继续生长的学习产品骨架：
 
-- **启发式对话**：不直接灌答案，先用问题定位卡点，再给最小提示。
+- **启发式对话**：先用问题定位卡点，再给最小提示，不直接灌答案。
 - **费曼式概念拆解**：一句话版本 → 生活类比 → 三步拆解 → 常见误区 → 自测问题。
-- **周学习路线**：把目标拆成 1-12 周、可执行、可验收的阶段任务。
-- **诊断测验**：3-6 道选择题，即时判分、逐题解析、更新知识掌握度。
+- **周学习路线**：把目标拆成 1–12 周、可执行、可验收的阶段任务。
+- **诊断测验**：3–6 道选择题，即时判分、逐题解析、更新知识掌握度。
 - **学习脉搏**：连续学习、周投入、测验正确率、主题掌握度、最近活动。
-- **内置使用手册**：在 Demo 内直接查看学习闭环、模式区别、计划与测验读法、AI 配置、快捷键与 FAQ。
 - **零密钥可体验**：没有配置模型时自动使用本地演示内容，整条产品链路仍然可用。
 - **任意 OpenAI 兼容模型**：OpenAI、DeepSeek、通义、Ollama、vLLM 等只需改环境变量。
 
-## 为什么是 Struts
-
-业务 HTTP 层全部由 **Struts 2 Action** 处理：
+## 架构
 
 ```text
 浏览器
-  │  /api/*  (JSON)
+  │  GET /learning-assistant/            ──► Tomcat 9 DefaultServlet ──► index.html / app.js / styles.css
+  │  /learning-assistant/api/*  (JSON)
   ▼
-StrutsPrepareAndExecuteFilter        ← Apache Struts 2（7.4）
+CharacterEncodingFilter (UTF-8)
+  ▼
+StrutsPrepareAndExecuteFilter            Apache Struts 2.5.33（javax.servlet）
   ▼
 ChatAction / PlanGenerateAction / QuizGradeAction ...
   ▼
 ChatService / PlanService / QuizService / DashboardService
   ▼
-JdbcTemplate + H2        AiClient ──► OpenAI-Compatible API
+JdbcTemplate + HikariCP ──► MySQL 8
+AiClient ──► OpenAI-Compatible API（未配置 Key 时走本地演示内容）
 ```
 
-Spring Boot 在这里只承担三件事：内嵌 Tomcat、配置绑定、依赖注入。它**不注册任何业务 Controller**；`/api/*` 的请求在到达 Spring MVC 之前就被 Struts 过滤器接管。前端的静态资源仍由 Spring Boot 直接返回。
-
-## 技术栈
-
-| 层 | 选型 |
-|---|---|
-| Web / 路由 | Apache Struts 2（7.4.0），JSON Plugin，Spring Plugin |
-| 运行时 | Spring Boot 4.1 / 内嵌 Tomcat 11 |
-| 数据库 | H2（文件模式，开发期零安装），JdbcTemplate |
-| AI | Java 17+ `HttpClient` 调 OpenAI Chat Completions 兼容接口 |
-| 前端 | 原生 HTML / CSS / JavaScript，无构建步骤 |
-| 测试 | JUnit Jupiter + Spring Boot Test + 真实 HTTP 端到端测试 |
+- Spring 根上下文负责 Service / Repository / DataSource / ObjectMapper 的装配。
+- Struts Action 使用 **prototype** 作用域，由 `struts2-spring-plugin` 从 Spring 容器按 bean id 获取。
+- 业务 JSON 由 `BaseApiAction` 直接写回响应，HTTP 状态码、UTF-8、错误信封完全可控。
 
 ## 快速开始
 
-环境：JDK 17+、Maven（仓库自带 `mvnw`）。
-
-部署到服务器 / 外部 Tomcat / systemd / 数据备份：见 [Deploy.md](Deploy.md)。
+### 0. 环境检查
 
 ```powershell
-# Windows PowerShell
-.\mvnw.cmd spring-boot:run
-
-# macOS / Linux
-./mvnw spring-boot:run
+java -version        # 1.8.x 或 11.x
+mvn -v               # 或使用仓库自带 .\mvnw.cmd
 ```
 
-打开 <http://localhost:8080>。
+> 本机若同时装有多个 JDK，请先设置 `JAVA_HOME` 指向 JDK 8/11。
+> **不要用 JDK 17+ 运行 Tomcat 9 上的本项目**；编译期虽然可以用高版本 JDK 的 `release=8`，但课程基线要求运行在 8/11。
 
-首次启动会在 `./data/` 下创建文件型 H2；删除 `./data/` 可以重置所有学习记录。
+### 1. 初始化 MySQL 8
 
-### 不配置模型也能用
-
-`AI_API_KEY` 为空时自动进入「本地演示模式」：
-
-- 对话返回有教学结构的引导内容；
-- 学习计划由本地模板生成；
-- 测验从内置题库（Java / Spring / 算法 / 机器学习 / 数学 / 英语 / 通用学习法）中抽题；
-- 页面右下角与顶栏会明确标注 `本地演示` / `DEMO`。
-
-## 接入真实模型
-
-所有配置都通过环境变量注入，密钥不会发送到浏览器。
-
-### OpenAI
+用具有建库权限的账号执行一次：
 
 ```powershell
-$env:AI_BASE_URL="https://api.openai.com/v1"
-$env:AI_API_KEY="sk-..."
-$env:AI_MODEL="gpt-4o-mini"
-.\mvnw.cmd spring-boot:run
+cmd /c "mysql -u root -p < db\mysql\init.sql"
 ```
 
-### DeepSeek
+脚本会创建：
+
+- 数据库 `learning_assistant`（`utf8mb4` / `utf8mb4_0900_ai_ci`）
+- 应用账号 `learning / learning123`
+- 对 `learning_assistant.*` 的授权
+
+应用启动时会自动执行 `db/mysql/schema.sql` 建表（`db.init=true`）。
+也可以手工执行：
+
+```powershell
+cmd /c "mysql -u learning -p learning_assistant < db\mysql\schema.sql"
+```
+
+### 2. 构建 WAR
+
+```powershell
+.\mvnw.cmd clean package
+```
+
+Linux / macOS：
+
+```bash
+./mvnw clean package
+```
+
+产物：`target/learning-assistant.war`。
+
+### 3. 部署到 Tomcat 9
+
+```powershell
+# 1) 停止旧应用（如果正在运行）
+& "$env:CATALINA_HOME\bin\shutdown.bat"
+
+# 2) 复制 WAR
+Copy-Item target\learning-assistant.war "$env:CATALINA_HOME\webapps\" -Force
+
+# 3) 启动 Tomcat 9
+& "$env:CATALINA_HOME\bin\startup.bat"
+```
+
+访问：
+
+```text
+http://localhost:8080/learning-assistant/
+```
+
+WAR 文件名决定上下文路径；本项目的 `finalName` 是 `learning-assistant`。
+前端资源全部使用相对路径，因此部署为 `/learning-assistant` 或 ROOT 都能正常工作。
+
+### 4. 配置数据库连接
+
+`src/main/resources/app.properties` 中的默认值：
+
+```properties
+db.driver=com.mysql.cj.jdbc.Driver
+db.url=jdbc:mysql://127.0.0.1:3306/learning_assistant?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+db.username=learning
+db.password=learning123
+```
+
+优先级：**JVM 系统属性 > 环境变量 > `app.properties`**。常用环境变量：
+
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `DB_URL` | `jdbc:mysql://127.0.0.1:3306/learning_assistant?...` | JDBC URL |
+| `DB_USERNAME` | `learning` | 数据库账号 |
+| `DB_PASSWORD` | `learning123` | 数据库密码 |
+| `DB_DRIVER` | `com.mysql.cj.jdbc.Driver` | 驱动类 |
+| `DB_INIT` | `true` | 启动时是否执行建表脚本 |
+| `DB_SCHEMA` | `classpath:db/mysql/schema.sql` | 建表脚本位置 |
+| `APP_TIME_ZONE` | `Asia/Shanghai` | 学习统计时区 |
+
+Tomcat 进程的环境变量请在 `$CATALINA_HOME/bin/setenv.bat`（Windows）或 `setenv.sh`（Linux）里设置，
+不要在浏览器里传数据库密码。
+
+### 5. 接入真实模型（可选）
 
 ```powershell
 $env:AI_BASE_URL="https://api.deepseek.com/v1"
-$env:AI_API_KEY=""
+$env:AI_API_KEY="sk-..."
 $env:AI_MODEL="deepseek-chat"
-.\mvnw.cmd spring-boot:run
-```
-
-### Ollama（本地模型）
-
-```powershell
-$env:AI_BASE_URL="http://127.0.0.1:11434/v1"
-$env:AI_API_KEY="ollama"        # 本地服务通常不校验，填一个占位值即可
-$env:AI_MODEL="qwen2.5:7b"
-.\mvnw.cmd spring-boot:run
 ```
 
 | 变量 | 默认值 | 说明 |
 |---|---|---|
-| `AI_BASE_URL` | `https://api.openai.com/v1` | 不含 `/chat/completions` |
+| `AI_BASE_URL` | `https://api.openai.com/v1` | 不包含 `/chat/completions` |
 | `AI_API_KEY` | 空 | 为空即本地演示模式 |
 | `AI_MODEL` | `gpt-4o-mini` | 模型名 |
 | `AI_TIMEOUT_SECONDS` | `60` | HTTP 超时 |
-| `AI_TEMPERATURE` | `0.7` | 对话温度，计划/测验使用 0.4 |
-| `APP_TIME_ZONE` | `Asia/Shanghai` | 学习统计的时区 |
-| `SERVER_PORT` | `8080` | 服务端口 |
+| `AI_TEMPERATURE` | `0.7` | 对话温度；计划/测验固定 0.4 |
 
-模型返回异常、超时或 JSON 结构不合法时，计划/测验会自动降级到本地内容，聊天会返回降级提示，不会把整个页面打崩。
+模型超时、返回异常或 JSON 结构不合法时，计划/测验会自动降级到本地内容，聊天会返回降级提示。
 
-## 页面
+### 6. 运行测试
 
-- **对话**：四种模式（启发导师 / 概念拆解 / 学习规划 / 测验教练），支持 Markdown、复制、追问、最近会话。
-- **学习计划**：目标 + 基础 + 每周时长 + 周期 → 周路线时间线、验收成果、练习方式、执行提醒。
-- **测验**：主题 + 难度 + 题量 → 逐题作答 → 分数、逐题解析、掌握度回写。
-- **学习进度**：连续天数、周投入、正确率、知识地图、最近活动、历史路线。
+```powershell
+.\mvnw.cmd test
+```
+
+测试使用 **H2 2.2.224（MODE=MySQL）** 和 **嵌入式 Tomcat 9.0.98**，不需要本机 MySQL：
+
+- `BaselineComplianceTest`：扫描源码/POM/WEB-INF，守住 Java EE 8 基线。
+- `DemoContentTest`：本地演示内容的结构与题库校验。
+- `LearningApiIntegrationTest`：真实 Tomcat 9 + web.xml + Spring + Struts + H2 的端到端闭环。
 
 ## API
 
@@ -141,7 +202,7 @@ $env:AI_MODEL="qwen2.5:7b"
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/health` | 服务与 AI 模式 |
-| GET | `/api/bootstrap` | 首页所需的统计、会话、路线、AI 状态 |
+| GET | `/api/bootstrap` | 首页统计、会话、路线、AI 状态 |
 | POST | `/api/chat` | `{sessionId?, mode, message}` |
 | GET | `/api/history?sessionId=` | 会话历史 |
 | POST | `/api/plan` | `{goal, level, weeklyHours, weeks}` |
@@ -150,53 +211,42 @@ $env:AI_MODEL="qwen2.5:7b"
 | POST | `/api/quiz/grade` | `{quizId, answers:[0,1,2...]}` |
 | GET | `/api/dashboard` | 学习统计 |
 
-`mode`：`tutor` / `explain` / `plan` / `quiz`。  
-`level`：`beginner` / `basic` / `intermediate` / `advanced`。  
+`mode`：`tutor` / `explain` / `plan` / `quiz`。
+`level`：`beginner` / `basic` / `intermediate` / `advanced`。
 `difficulty`：`easy` / `medium` / `hard`。
 
-示例：
-
-```powershell
-$body = @{
-  mode = "tutor"
-  message = "我想理解 Java 的 HashMap 扩容机制"
-} | ConvertTo-Json
-
-Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/chat `
-  -ContentType "application/json; charset=utf-8" `
-  -Body ([Text.Encoding]::UTF8.GetBytes($body))
-```
-
-## 内置使用手册
-
-左侧导航第 5 项「使用手册」就是一份写在 Demo 里的完整手册，包含：五分钟学习闭环、四种模式的选择、计划与测验的读法、统计口径、AI 接入、快捷键、数据位置、FAQ 和开发者速查。
-
-顶栏右上角的 `?` 按钮也可以随时打开。
-
-![内置使用手册](docs/preview-guide.png)
+完整字段与示例见 [API.md](API.md)。
 
 ## 目录
 
 ```text
-src/main/java/com/example/leaningassistent
-├── action/          Struts Action：参数读取、统一 JSON、错误状态码
-├── ai/              AiClient、PromptLibrary、本地演示内容
-├── config/          AppProperties、Struts 过滤器注册
-├── domain/          会话、消息、计划、测验等 record
-├── repository/      JdbcTemplate 数据访问
-├── service/         对话 / 计划 / 测验 / 统计 / API 视图
-└── web/             Payload、ApiException、时区工具
+pom.xml                         Maven WAR 工程（无 Spring Boot parent）
+db/
+├── mysql/init.sql              建库、建账号（root 执行一次）
+├── mysql/schema.sql            MySQL 8 建表（应用启动自动执行）
+└── h2/schema.sql               测试用 H2 建表
+
+src/main/java/com/example/learningassistant
+├── action/                     Struts 2.5 Action：参数、JSON、状态码
+├── ai/                         AiClient、PromptLibrary、本地演示内容
+├── config/                     AppProperties、ObjectMapper、DatabaseInitializer
+├── domain/                     会话、消息、计划、测验等 JavaBean
+├── repository/                 JdbcTemplate 数据访问
+├── service/                    对话 / 计划 / 测验 / 统计 / API 视图
+└── web/                        Payload、ApiException、时区工具
+
+src/main/webapp
+├── WEB-INF/web.xml             Servlet 4.0 部署描述符
+├── index.html                  单页前端
+├── app.js
+├── styles.css
+└── favicon.svg
 
 src/main/resources
-├── static/          index.html / styles.css / app.js / favicon.svg
-├── schema.sql       H2 建表
-├── struts.xml       Action ↔ URL 映射
-└── application.yml  数据源与 AI 配置
-
-src/test/java
-├── DemoContentTest
-├── LearningApiIntegrationTest   真实 HTTP 经过 Struts 的端到端测试
-└── LeaningAssistentApplicationTests
+├── applicationContext.xml      Spring 根上下文 + HikariCP + 事务
+├── struts.xml                  Action ↔ URL 映射
+├── app.properties              数据库默认配置
+└── log4j2.xml                  日志
 ```
 
 ## 数据表
@@ -210,57 +260,86 @@ src/test/java
 | `topic_progress` | 主题掌握度（滑动平均） |
 | `learning_event` | 学习事件，用于连续天数与周统计 |
 
-## 测试
+时间字段统一存 `BIGINT`（epoch milliseconds），避免 JDBC 时区差异。
+
+## 合规自检
 
 ```powershell
+# 1) 测试中自带基线守卫
 .\mvnw.cmd test
+
+# 2) 全仓扫描 Jakarta 命名空间（应无结果）
+Get-ChildItem -Recurse -File src,pom.xml,db | Select-String -Pattern ('jak' + 'arta\.')
+
+# 3) WAR 中不应出现 Tomcat 10/11、Spring Boot、Jakarta 依赖
+& "$env:JAVA_HOME\bin\jar.exe" tf target\learning-assistant.war | Select-String -Pattern 'tomcat-embed|spring[-]boot|jakarta'
+
+# 4) 字节码应为 Java 8（major version 52）
+& "$env:JAVA_HOME\bin\javap.exe" -verbose -classpath target\classes com.example.learningassistant.action.BaseApiAction | Select-String 'major version'
 ```
 
-包含：
+更完整的版本矩阵与迁移说明见 [docs/BASELINE.md](docs/BASELINE.md)。
 
-- 本地演示内容的结构测试；
-- Spring 上下文启动；
-- 通过真实 HTTP 经过 Struts 过滤器，完成 健康检查 → 对话 → 历史 → 计划 → 出题 → 判分 → 统计 的闭环；
-- 非法请求返回 JSON + HTTP 400 的边界测试。
+## 常见问题
 
-## 继续扩展
+### 启动报 `NoClassDefFoundError: javax/servlet/...` 或找不到 Struts 过滤器
 
-1. **换数据库**：在 `pom.xml` 加 MySQL 驱动，改 `spring.datasource.*`；Repository 都是 JdbcTemplate，无需改 Action。
-2. **加题型**：扩展 `QuizService` 与前端 `renderQuizQuestion`，在 `quiz_set` 中存题型 JSON。
-3. **加学习模式**：在 `PromptLibrary.chatSystem` 中加模式规则，在 `app.js` 的 `MODES` 中加按钮即可。
-4. **接流式输出**：把 `AiClient.complete` 换成 SSE/流式读取，前端消息气泡增量渲染。
-5. **多用户**：为 `chat_session` 等表加 `user_id`，从登录态注入；当前版本是单学习者本地工作台。
-6. **生产化**：关闭 `/h2-console`，给 Actuator 加权限，补 CSRF/限流，使用 MySQL/PostgreSQL，并把 H2 换成迁移工具（Flyway/Liquibase）。
+当前 Tomcat 不是 9.x。Tomcat 10/11 只提供 Jakarta 命名空间，无法运行本 WAR。
+换回 **Tomcat 9.0.x**，并确认 `conf/server.xml` 的端口与 `webapps` 目录。
 
-## 常见启动问题
+### `No suitable driver found for jdbc:mysql://...`
 
-### `Database may be already in use` / 端口 8080 被占用
+确认 WAR 的 `WEB-INF/lib` 里有 `mysql-connector-j-8.0.33.jar`，并且 `DB_URL` 以
+`jdbc:mysql://` 开头。不要用 `com.mysql.jdbc.Driver`（旧驱动类）。
 
-同一个工作区只能运行一个应用实例，因为文件型 H2 会锁定 `./data/leaningassistent.mv.db`。如果你已经用 `java -jar` 启动过，又执行 `mvnw spring-boot:run`，就会出现这个错误。
+### `Access denied for user 'learning'@'localhost'`
 
-先停掉占用 8080 的进程，再启动：
+用 root 重新执行 `db/mysql/init.sql`，确认创建了 `learning` 账号并授权。
+MySQL 的 `localhost` 与 `127.0.0.1` 是不同 host，脚本已同时创建。
 
-```powershell
-$conn = Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue
-if ($conn) { Stop-Process -Id $conn.OwningProcess -Force }
-```
+### 页面 404 或静态资源 404
 
-如果只是想并行开发，给第二个实例换端口和内存库：
+确认访问的是 `http://localhost:8080/learning-assistant/`（带末尾斜杠），
+并且 `webapps` 下是 `learning-assistant.war`。查看 `$CATALINA_HOME/logs/catalina.*.log`。
 
-```powershell
-$env:SERVER_PORT="8081"
-$env:SPRING_DATASOURCE_URL="jdbc:h2:mem:dev;DB_CLOSE_DELAY=-1;MODE=MySQL;DATABASE_TO_LOWER=TRUE"
-.\mvnw.cmd spring-boot:run
-```
+### 中文乱码
 
-### API Key 泄露了怎么办
+- 数据库/表必须是 `utf8mb4`；
+- JDBC URL 带 `useUnicode=true&characterEncoding=UTF-8`；
+- Tomcat 连接器建议加 `URIEncoding="UTF-8"`；
+- 源码与前端文件统一 UTF-8。
 
-不要在 README、截图、Issue 或聊天中粘贴真实 `AI_API_KEY`。一旦它出现在日志或对话里，立即去服务商控制台撤销并重新生成；环境变量只应该在启动进程的终端里设置。
+### 端口 8080 被占用
+
+修改 `$CATALINA_HOME/conf/server.xml` 的 `<Connector port="8080" ...>`，
+或用 `netstat -ano | findstr :8080` 找到进程后停止。
 
 ## 已知边界
 
-- 单用户、无登录；适合本地学习工作台与二次开发骨架。
-- H2 文件库是开发期选择，不是生产数据库方案。
-- 演示模式的测验题库有限；真实模型接入后才能覆盖任意主题。
+- 单用户、无登录；适合本地学习工作台与课程二次开发骨架。
+- 本地演示模式的题库有限；接入真实模型后可覆盖任意主题。
 - 当前是请求-响应模式，没有逐字流式输出。
-- `spring.h2.console.enabled=true` 仅用于开发；部署前请关闭。
+- `db.init=true` 方便课程演示；生产环境建议改为 `false`，由 DBA 管理 DDL。
+- 前端不依赖 Node.js / 打包器，直接由 Tomcat 提供静态资源。
+
+## 配对部署验证
+
+本项目已由 **李泽宇**（软工2班，学号 24110741087）于 **2026-12-23** 在自己的
+**Windows 11 + JDK 11 + Tomcat 9.0.124 + MySQL 8.0.33** 环境中，按本文档与
+[Deploy.md](Deploy.md) 独立完成部署并验证通过：
+
+- 部署方式：`db/mysql/init.sql` 初始化数据库 → `.\mvnw.cmd clean package` 构建 WAR →
+  复制 `target/learning-assistant.war` 到 Tomcat 9 的 `webapps` → 启动 Tomcat 9；
+- 访问地址：`http://localhost:8080/learning-assistant/`；
+- 验证闭环：生成学习路线 → 首页“当前路线”可见 → 完成一次诊断测验并判分。
+
+部署过程中遇到的两个障碍（首次访问 404、JDBC URL 缺少 `allowPublicKeyRetrieval=true`
+导致 `PublicKeyRetrieval is not allowed`）及解决过程，记录在仓库的部署验证 issue #6，
+评论区有搭档签名“李泽宇 2026-12-23”。
+
+## 文档
+
+- [Deploy.md](Deploy.md)：MySQL 初始化、Tomcat 9 部署、配置、备份、排障
+- [API.md](API.md)：接口字段与示例
+- [docs/BASELINE.md](docs/BASELINE.md)：课程基线矩阵、合规检查与迁移记录
+- [deploy/README.md](deploy/README.md)：本机一键启动/停止脚本

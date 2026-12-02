@@ -1,7 +1,10 @@
 ### Build / local runtime ###
 target/
 data/
-.mvn/wrapper/maven-wrapper.jar
+logs/
+.m2repo/
+.tomcat9/
+mysql-data/
 *.log
 hs_err_pid*
 !**/src/main/**/target/
@@ -11,7 +14,6 @@ hs_err_pid*
 .env
 .env.*
 !.env.example
-application-local.yml
 *.pem
 *.p12
 
@@ -19,7 +21,13 @@ application-local.yml
 .DS_Store
 Thumbs.db
 
-### STS ###
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse / STS ###
 .apt_generated
 .classpath
 .factorypath
@@ -27,12 +35,6 @@ Thumbs.db
 .settings
 .springBeans
 .sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
 
 ### NetBeans ###
 /nbproject/private/
