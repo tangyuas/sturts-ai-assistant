@@ -1,0 +1,50 @@
+### Build / local runtime ###
+target/
+data/
+logs/
+.m2repo/
+.tomcat9/
+mysql-data/
+*.log
+hs_err_pid*
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### Secrets (never commit) ###
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+
+### OS / editors ###
+.DS_Store
+Thumbs.db
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse / STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/

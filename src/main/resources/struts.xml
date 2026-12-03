@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE struts PUBLIC
+        "-//Apache Software Foundation//DTD Struts Configuration 2.5//EN"
+        "http://struts.apache.org/dtds/struts-2.5.dtd">
+<struts>
+    <constant name="struts.devMode" value="false"/>
+    <constant name="struts.enable.DynamicMethodInvocation" value="false"/>
+    <constant name="struts.i18n.encoding" value="UTF-8"/>
+    <constant name="struts.mapper.alwaysSelectFullNamespace" value="true"/>
+    <constant name="struts.ui.theme" value="simple"/>
+
+    <!-- Action 由 struts2-spring-plugin 从 Spring 容器按 bean id 获取 -->
+    <constant name="struts.objectFactory" value="spring"/>
+
+    <package name="api" namespace="/api" extends="struts-default" strict-method-invocation="true">
+        <action name="bootstrap" class="bootstrapAction"/>
+        <action name="chat" class="chatAction"/>
+        <action name="history" class="historyAction"/>
+        <action name="plan" class="planAction"/>
+        <action name="plans" class="plansAction"/>
+        <action name="quiz" class="quizAction"/>
+        <action name="dashboard" class="dashboardAction"/>
+        <action name="health" class="healthAction"/>
+    </package>
+
+    <package name="api-quiz" namespace="/api/quiz" extends="struts-default" strict-method-invocation="true">
+        <action name="grade" class="quizGradeAction"/>
+    </package>
+</struts>
